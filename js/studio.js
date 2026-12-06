@@ -1,232 +1,302 @@
-export class ReactionEngine {
-  constructor(canvas) {
-    this.canvas = canvas;
-    this.ctx = canvas.getContext('2d', { alpha: true }); 
-    this.particles = [];
-    this.activeReaction = null;
-    this.intensity = 1.0;
-    this.running = false;
-    this.frameId = null;
-    this.time = 0;
-    this.lightningTimer = 0;
-    this.lightningStrike = false;
+import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3";
+import { CameraManager } from './camera.js';
+import { GestureDetector } from './gesture.js';
+import { ReactionEngine } from './animation.js';
+
+// DOM Elements
+const video = document.getElementById('video');
+const lmCanvas = document.getElementById('landmarksCanvas');
+const fxCanvas = document.getElementById('fxCanvas');
+const lmCtx = lmCanvas.getContext('2d');
+
+const btnStart = document.getElementById('btnStart');
+const btnStartPanel = document.getElementById('btnStartPanel');
+const btnStop = document.getElementById('btnStop');
+const btnFlip = document.getElementById('btnFlip');
+const btnFullscreen = document.getElementById('btnFullscreen');
+const placeholder = document.getElementById('placeholder');
+const errorPanel = document.getElementById('errorPanel');
+const errorTitle = document.getElementById('errorTitle');
+const errorDesc = document.getElementById('errorDesc');
+const toast = document.getElementById('toast');
+
+const badgeCamera = document.getElementById('badgeCamera');
+const badgeTracking = document.getElementById('badgeTracking');
+const gestureLabel = document.getElementById('gestureLabel');
+const gestureName = document.getElementById('gestureName');
+
+const reactionList = document.getElementById('reactionList');
+const rngIntensity = document.getElementById('rngIntensity');
+const valIntensity = document.getElementById('valIntensity');
+const rngSens = document.getElementById('rngSens');
+const valSens = document.getElementById('valSens');
+
+// State
+let camera = null;
+let gestureDetector = null;
+let reactionEngine = null;
+let handLandmarker = null;
+let isRunning = false;
+let lastVideoTime = -1;
+let lastDetectedGesture = null;
+
+let enabledReactions = {
+  'Thumbs Up': true, 'Thumbs Down': true, 'Heart': true, 'I Love You': true
+};
+
+function showToast(msg) {
+  toast.textContent = msg;
+  toast.classList.add('is-visible');
+  setTimeout(() => toast.classList.remove('is-visible'), 3000);
+}
+
+function showError(title, desc) {
+  errorTitle.textContent = title;
+  errorDesc.textContent = desc;
+  errorPanel.hidden = false;
+  placeholder.hidden = true;
+}
+
+// Inisialisasi UI Reactions
+const reactionConfigs = [
+  { id: 'Thumbs Up', effect: 'Fireworks' }, 
+  { id: 'Thumbs Down', effect: 'Rain & Thunder' },
+  { id: 'Heart', effect: 'Floating Hearts' }, 
+  { id: 'I Love You', effect: 'Club Lights' }
+];
+
+reactionList.innerHTML = '';
+reactionConfigs.forEach(cfg => {
+  const label = document.createElement('label');
+  label.className = 'reaction-toggle';
+  label.innerHTML = `
+    <div class="reaction-toggle__info">
+      <div class="reaction-toggle__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg></div>
+      <div class="reaction-toggle__text">
+        <span class="reaction-toggle__name">${cfg.id}</span>
+        <span class="reaction-toggle__effect">→ ${cfg.effect}</span>
+      </div>
+    </div>
+    <div class="switch">
+      <input type="checkbox" checked data-gesture="${cfg.id}">
+      <span class="switch__track"></span>
+    </div>
+  `;
+  reactionList.appendChild(label);
+});
+
+reactionList.addEventListener('change', (e) => {
+  if (e.target.type === 'checkbox') {
+    enabledReactions[e.target.dataset.gesture] = e.target.checked;
+  }
+});
+
+rngIntensity.addEventListener('input', (e) => {
+  valIntensity.textContent = e.target.value + '%';
+  if (reactionEngine) reactionEngine.setIntensity(parseInt(e.target.value));
+});
+
+rngSens.addEventListener('input', (e) => {
+  const val = parseInt(e.target.value);
+  valSens.textContent = val === 1 ? 'Low' : val === 2 ? 'Balanced' : 'High';
+  if (gestureDetector) gestureDetector.historySize = val === 1 ? 8 : val === 2 ? 5 : 3;
+});
+
+// Start Camera Flow
+async function startSession() {
+  try {
+    btnStart.disabled = true;
+    btnStartPanel.disabled = true;
+    errorPanel.hidden = true;
+
+    if (!camera) camera = new CameraManager(video);
+    await camera.start();
     
-    this.resize = this.resize.bind(this);
-    window.addEventListener('resize', this.resize);
-    this.resize();
-  }
+    badgeCamera.classList.add('is-on');
+    badgeCamera.innerHTML = '<span class="dot"></span>Camera on';
+    btnStop.disabled = false;
+    btnFlip.disabled = false;
+    placeholder.hidden = true;
 
-  resize() {
-    const rect = this.canvas.parentElement.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
-    this.canvas.width = rect.width * dpr;
-    this.canvas.height = rect.height * dpr;
-    this.ctx.scale(dpr, dpr);
-    this.width = rect.width;
-    this.height = rect.height;
-  }
+    if (lmCanvas.width === 0 || lmCanvas.height === 0) {
+      lmCanvas.width = video.videoWidth || 640;
+      lmCanvas.height = video.videoHeight || 480;
+    }
+    if (fxCanvas.width === 0 || fxCanvas.height === 0) {
+      const rect = fxCanvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      fxCanvas.width = rect.width * dpr;
+      fxCanvas.height = rect.height * dpr;
+    }
 
-  setIntensity(val) {
-    this.intensity = val / 100;
-  }
+    if (!gestureDetector) gestureDetector = new GestureDetector();
+    if (!reactionEngine) {
+      reactionEngine = new ReactionEngine(fxCanvas);
+      reactionEngine.setIntensity(parseInt(rngIntensity.value));
+    }
+    reactionEngine.resize();
 
-  start(reactionName, x, y) {
-    // Kalau gesturnya sama dan udah jalan, jangan reset partikelnya
-    if (this.activeReaction === reactionName && this.running) return;
+    if (!handLandmarker) {
+      badgeTracking.innerHTML = '<span class="dot"></span>Loading AI...';
+      const vision = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm");
+      handLandmarker = await HandLandmarker.createFromOptions(vision, {
+        baseOptions: {
+          modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+          delegate: "CPU" // <--- Tetap pakai CPU biar stabil
+        },
+        runningMode: "VIDEO",
+        numHands: 1
+      });
+    }
 
-    this.activeReaction = reactionName;
-    this.particles = []; // Reset partikel tiap ganti gestur
+    badgeTracking.classList.add('is-on');
+    badgeTracking.innerHTML = '<span class="dot"></span>Tracking active';
+    isRunning = true;
     
-    const stage = document.getElementById('stage');
-    if (stage) {
-      if (reactionName === 'Thumbs Down') stage.classList.add('is-dark');
-      else stage.classList.remove('is-dark');
-    }
+    setTimeout(() => {
+      predictLoop();
+    }, 500);
 
-    this.spawnEffects(x || this.width / 2, y || this.height / 2);
-
-    if (!this.running) {
-      this.running = true;
-      this.loop();
+  } catch (err) {
+    btnStart.disabled = false;
+    btnStartPanel.disabled = false;
+    if (err.message === 'PERMISSION_DENIED') {
+      showError('Camera Access Denied', 'Please allow camera access in your browser settings and try again.');
+    } else if (err.message === 'NO_CAMERA') {
+      showError('Camera Not Found', 'We couldn\'t find a camera on your device.');
+    } else {
+      showError('Initialization Failed', 'Check your internet connection or try a different browser.');
     }
   }
+}
 
-  // Fungsi ini dipanggil pas tangan hilang / gestur ga dikenali
-  stopAnimation() {
-    this.activeReaction = null;
+function stopSession() {
+  isRunning = false;
+  lastDetectedGesture = null;
+  if (camera) camera.stop();
+  if (reactionEngine) reactionEngine.stop(); // Ini udah bener
+  if (gestureDetector) gestureDetector.reset();
+  
+  lmCtx.clearRect(0, 0, lmCanvas.width, lmCanvas.height);
+  
+  badgeCamera.classList.remove('is-on');
+  badgeCamera.innerHTML = '<span class="dot"></span>Camera idle';
+  badgeTracking.classList.remove('is-on');
+  badgeTracking.innerHTML = '<span class="dot"></span>Tracking idle';
+  
+  gestureLabel.classList.remove('is-active');
+  gestureName.textContent = '—';
+  
+  btnStart.disabled = false;
+  btnStartPanel.disabled = false;
+  btnStop.disabled = true;
+  btnFlip.disabled = true;
+  placeholder.hidden = false;
+}
+
+async function predictLoop() {
+  if (!isRunning) return;
+
+  if (video.currentTime !== lastVideoTime && video.readyState >= 2) {
+    lastVideoTime = video.currentTime;
     
-    // Langsung matiin canvas dan bersihin memori
-    if (this.frameId) {
-      cancelAnimationFrame(this.frameId);
-      this.frameId = null;
-    }
-    this.running = false;
-    this.particles = [];
-    this.ctx.clearRect(0, 0, this.width, this.height);
-    
-    const stage = document.getElementById('stage');
-    if (stage) stage.classList.remove('is-dark');
-  }
-
-  // Fungsi kalau tombol Stop diklik
-  stop() {
-    this.stopAnimation();
-  }
-
-  spawnEffects(cx, cy) {
-    if (!this.activeReaction) return;
-    const count = Math.floor(30 * this.intensity);
-
-    if (this.activeReaction === 'Thumbs Up') { 
-      const colors = ['#ffd700', '#ff8c00', '#ff4500', '#a3e6c8', '#ffffff'];
-      for (let i = 0; i < count; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const speed = (Math.random() * 12 + 4) * this.intensity;
-        this.particles.push({
-          x: cx, y: cy, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
-          life: 1.0, decay: 0.015, size: Math.random() * 3 + 2,
-          color: colors[Math.floor(Math.random() * colors.length)], type: 'firework'
-        });
-      }
-    } 
-    else if (this.activeReaction === 'Thumbs Down') { 
-      // Hujan warna BIRU AIR
-      const rainCount = Math.floor(15 * this.intensity); 
-      for (let i = 0; i < rainCount; i++) {
-        this.particles.push({
-          x: Math.random() * this.width, 
-          y: -20, 
-          vx: (Math.random() - 0.5) * 2,
-          vy: Math.random() * 15 + 15, 
-          life: 1.0, 
-          decay: 0.03, // Cepat hilang
-          size: Math.random() * 15 + 5, 
-          color: 'rgba(180, 220, 255, 0.4)', // Biru Air
-          type: 'rain'
-        });
-      }
-    }
-    else if (this.activeReaction === 'Heart') { 
-      const countHeart = Math.floor(10 * this.intensity);
-      for (let i = 0; i < countHeart; i++) {
-        this.particles.push({
-          x: cx + (Math.random() - 0.5) * 200, y: cy + (Math.random() - 0.5) * 200,
-          vx: (Math.random() - 0.5) * 2, vy: -Math.random() * 3 - 1,
-          life: 1.0, decay: 0.01, size: Math.random() * 20 + 20,
-          color: Math.random() > 0.5 ? '#ff4d4d' : '#ff80b3', type: 'heart',
-          rot: (Math.random() - 0.5) * 0.5, rotSpeed: (Math.random() - 0.5) * 0.05
-        });
-      }
-    }
-  }
-
-  loop() {
-    if (!this.running) return;
-    
-    // Selalu bersihkan canvas total biar transparan
-    this.ctx.clearRect(0, 0, this.width, this.height);
-
-    // Kalau gestur udah mati, jangan gambar apa-apa
-    if (!this.activeReaction) {
-      this.running = false;
-      return;
+    if (lmCanvas.width !== video.videoWidth && video.videoWidth > 0) {
+      lmCanvas.width = video.videoWidth;
+      lmCanvas.height = video.videoHeight;
     }
 
-    this.time += 0.05;
+    try {
+      const results = handLandmarker.detectForVideo(video, performance.now());
+      drawLandmarks(results);
 
-    // 1. ILY: Lampu Sorot Club
-    if (this.activeReaction === 'I Love You') {
-      const rays = 6;
-      const centerX = this.width / 2;
-      const centerY = this.height + 100;
-      
-      this.ctx.save();
-      this.ctx.globalCompositeOperation = 'screen';
-      for (let i = 0; i < rays; i++) {
-        const angle = (Math.PI / rays) * i;
-        const swing = Math.sin(this.time + i) * 0.5;
-        const targetX = centerX + Math.cos(angle + swing) * this.width;
-        const targetY = centerY + Math.sin(angle + swing) * this.height * 1.5;
-        const grad = this.ctx.createLinearGradient(centerX, centerY, targetX, targetY);
-        grad.addColorStop(0, 'rgba(163, 230, 200, 0.6)');
-        grad.addColorStop(0.5, 'rgba(132, 184, 154, 0.2)');
-        grad.addColorStop(1, 'transparent');
-        this.ctx.fillStyle = grad;
-        this.ctx.beginPath();
-        this.ctx.moveTo(centerX, centerY);
-        this.ctx.lineTo(targetX - 50, targetY);
-        this.ctx.lineTo(targetX + 50, targetY);
-        this.ctx.fill();
-      }
-      this.ctx.restore();
-    }
-
-    // 2. Thumbs Down: Petir
-    if (this.activeReaction === 'Thumbs Down') {
-      this.lightningTimer -= 1;
-      if (this.lightningTimer <= 0) {
-        this.lightningStrike = true;
-        this.lightningTimer = Math.random() * 100 + 50;
-        setTimeout(() => { this.lightningStrike = false; }, 150);
-      }
-      if (this.lightningStrike) {
-        this.ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
-        this.ctx.fillRect(0, 0, this.width, this.height);
-        this.ctx.strokeStyle = '#fff';
-        this.ctx.lineWidth = 3;
-        this.ctx.beginPath();
-        let lx = this.width / 2 + (Math.random() - 0.5) * 100;
-        let ly = 0;
-        this.ctx.moveTo(lx, ly);
-        while (ly < this.height / 2) {
-          lx += (Math.random() - 0.5) * 50;
-          ly += Math.random() * 30;
-          this.ctx.lineTo(lx, ly);
+      if (results.landmarks && results.landmarks.length > 0) {
+        const hand = results.landmarks[0];
+        const gesture = gestureDetector.classify(hand);
+        
+        if (gesture.name !== '—' && enabledReactions[gesture.name]) {
+          if (lastDetectedGesture !== gesture.name) {
+            lastDetectedGesture = gesture.name;
+            gestureLabel.classList.add('is-active');
+            gestureName.textContent = gesture.name;
+            
+            const cx = (1 - hand[9].x) * fxCanvas.width / (window.devicePixelRatio||1);
+            const cy = hand[9].y * fxCanvas.height / (window.devicePixelRatio||1);
+            
+            reactionEngine.start(gesture.name, cx, cy);
+          }
+        } else {
+          if (lastDetectedGesture !== null) {
+            lastDetectedGesture = null;
+            gestureLabel.classList.remove('is-active');
+            gestureName.textContent = '—';
+            reactionEngine.stopAnimation(); // <--- UDAH DIGANTI
+          }
         }
-        this.ctx.stroke();
+      } else {
+        if (lastDetectedGesture !== null) {
+          lastDetectedGesture = null;
+          gestureLabel.classList.remove('is-active');
+          reactionEngine.stopAnimation(); // <--- UDAH DIGANTI
+        }
       }
+    } catch (e) {
+      console.warn("Frame skip - AI crashed on this frame");
     }
+  }
+  requestAnimationFrame(predictLoop);
+}
 
-    // Render Partikel
-    for (let i = this.particles.length - 1; i >= 0; i--) {
-      const p = this.particles[i];
-      p.x += p.vx; p.y += p.vy; p.life -= p.decay;
-      
-      if (p.type === 'heart') p.rot += p.rotSpeed || 0;
-      else if (p.type === 'firework') { p.vx *= 0.96; p.vy += 0.1; }
+function drawLandmarks(results) {
+  lmCtx.clearRect(0, 0, lmCanvas.width, lmCanvas.height);
+  if (!results.landmarks) return;
 
-      if (p.life <= 0) { this.particles.splice(i, 1); continue; }
-
-      this.ctx.save();
-      this.ctx.globalAlpha = Math.max(0, p.life);
-      
-      if (p.type === 'firework') {
-        this.ctx.fillStyle = p.color;
-        this.ctx.beginPath(); this.ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); this.ctx.fill();
-      } else if (p.type === 'rain') {
-        this.ctx.strokeStyle = p.color; this.ctx.lineWidth = 1.5;
-        this.ctx.beginPath(); this.ctx.moveTo(p.x, p.y); this.ctx.lineTo(p.x - p.vx * 2, p.y - p.vy * 2); this.ctx.stroke();
-      } else if (p.type === 'heart') {
-        this.ctx.translate(p.x, p.y); this.ctx.rotate(p.rot);
-        this.ctx.fillStyle = p.color; this.ctx.font = `${p.size}px Arial`;
-        this.ctx.textAlign = 'center'; this.ctx.textBaseline = 'middle';
-        this.ctx.fillText('❤️', 0, 0);
-      }
-      this.ctx.restore();
+  for (const landmarks of results.landmarks) {
+    lmCtx.fillStyle = '#b0e3cc';
+    for (const lm of landmarks) {
+      const x = (1 - lm.x) * lmCanvas.width;
+      const y = lm.y * lmCanvas.height;
+      lmCtx.beginPath();
+      lmCtx.arc(x, y, 4, 0, Math.PI * 2);
+      lmCtx.fill();
     }
-
-    // Spawn terus-terusan selama gestur aktif (dibatasi biar ga berat)
-    if (this.activeReaction && (this.activeReaction === 'Thumbs Down' || this.activeReaction === 'Thumbs Up')) {
-      if (this.particles.length < 100 * this.intensity) {
-        this.spawnEffects(this.width / 2, this.height / 2);
-      }
+    
+    lmCtx.strokeStyle = 'rgba(136, 184, 158, 0.5)';
+    lmCtx.lineWidth = 2;
+    const connections = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+    
+    for (const [i, j] of connections) {
+      lmCtx.beginPath();
+      lmCtx.moveTo((1 - landmarks[i].x) * lmCanvas.width, landmarks[i].y * lmCanvas.height);
+      lmCtx.lineTo((1 - landmarks[j].x) * lmCanvas.width, landmarks[j].y * lmCanvas.height);
+      lmCtx.stroke();
     }
+  }
+}
 
-    this.frameId = requestAnimationFrame(this.loop.bind(this));
-  }
+// Event Listeners
+btnStart.addEventListener('click', startSession);
+btnStartPanel.addEventListener('click', startSession);
+btnStop.addEventListener('click', stopSession);
 
-  destroy() {
-    window.removeEventListener('resize', this.resize);
-    this.stop();
+btnFlip.addEventListener('click', async () => {
+  if (!camera || !camera.isActive()) return;
+  try {
+    await camera.toggleCamera();
+    showToast('Camera switched');
+  } catch (err) {
+    showToast('Failed to switch camera');
   }
+});
+
+btnFullscreen.addEventListener('click', () => {
+  if (!document.fullscreenElement) {
+    document.getElementById('stage').requestFullscreen().catch(() => showToast('Fullscreen not supported'));
+  } else {
+    document.exitFullscreen();
   }
+});
+
+document.getElementById('btnRetry').addEventListener('click', () => {
+  errorPanel.hidden = true;
+  startSession();
+});
