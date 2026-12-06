@@ -38,6 +38,8 @@ let reactionEngine = null;
 let handLandmarker = null;
 let isRunning = false;
 let lastVideoTime = -1;
+let lastDetectedGesture = null; // PENTING: Biar efek ga di-spawn berulang-ulang
+
 let enabledReactions = {
   'Thumbs Up': true, 'Thumbs Down': true, 'Heart': true, 'I Love You': true
 };
@@ -63,7 +65,7 @@ const reactionConfigs = [
   { id: 'I Love You', effect: 'Club Lights' }
 ];
 
-reactionList.innerHTML = ''; // Bersihkan list lama
+reactionList.innerHTML = '';
 reactionConfigs.forEach(cfg => {
   const label = document.createElement('label');
   label.className = 'reaction-toggle';
@@ -158,6 +160,7 @@ async function startSession() {
 
 function stopSession() {
   isRunning = false;
+  lastDetectedGesture = null;
   if (camera) camera.stop();
   if (reactionEngine) reactionEngine.stop();
   if (gestureDetector) gestureDetector.reset();
@@ -197,26 +200,38 @@ async function predictLoop() {
       const hand = results.landmarks[0];
       const gesture = gestureDetector.classify(hand);
       
+      // LOGIKA PENTING: Cek apakah gestur berubah dari sebelumnya
       if (gesture.name !== '—' && enabledReactions[gesture.name]) {
-        gestureLabel.classList.add('is-active');
-        gestureName.textContent = gesture.name;
-        
-        const cx = (1 - hand[9].x) * fxCanvas.width / (window.devicePixelRatio||1);
-        const cy = hand[9].y * fxCanvas.height / (window.devicePixelRatio||1);
-        
-        reactionEngine.start(gesture.name, cx, cy);
+        if (lastDetectedGesture !== gesture.name) {
+          // Kalau baru ganti gestur, jalankan efek baru
+          lastDetectedGesture = gesture.name;
+          gestureLabel.classList.add('is-active');
+          gestureName.textContent = gesture.name;
+          
+          const cx = (1 - hand[9].x) * fxCanvas.width / (window.devicePixelRatio||1);
+          const cy = hand[9].y * fxCanvas.height / (window.devicePixelRatio||1);
+          
+          reactionEngine.start(gesture.name, cx, cy);
+        }
       } else {
+        // Kalau ga ada gestur yang dikenali / dimatikan
+        if (lastDetectedGesture !== null) {
+          lastDetectedGesture = null;
+          gestureLabel.classList.remove('is-active');
+          gestureName.textContent = '—';
+          reactionEngine.activeReaction = null;
+          const stage = document.getElementById('stage');
+          if (stage) stage.classList.remove('is-dark');
+        }
+      }
+    } else {
+      if (lastDetectedGesture !== null) {
+        lastDetectedGesture = null;
         gestureLabel.classList.remove('is-active');
-        gestureName.textContent = '—';
         reactionEngine.activeReaction = null;
         const stage = document.getElementById('stage');
         if (stage) stage.classList.remove('is-dark');
       }
-    } else {
-      gestureLabel.classList.remove('is-active');
-      reactionEngine.activeReaction = null;
-      const stage = document.getElementById('stage');
-      if (stage) stage.classList.remove('is-dark');
     }
   }
   requestAnimationFrame(predictLoop);
@@ -227,7 +242,7 @@ function drawLandmarks(results) {
   if (!results.landmarks) return;
 
   for (const landmarks of results.landmarks) {
-    lmCtx.fillStyle = '#a3e6c8';
+    lmCtx.fillStyle = '#b0e3cc'; // Hijau Mint
     for (const lm of landmarks) {
       const x = (1 - lm.x) * lmCanvas.width;
       const y = lm.y * lmCanvas.height;
@@ -236,7 +251,7 @@ function drawLandmarks(results) {
       lmCtx.fill();
     }
     
-    lmCtx.strokeStyle = 'rgba(132, 184, 154, 0.5)';
+    lmCtx.strokeStyle = 'rgba(136, 184, 158, 0.5)'; // Sage
     lmCtx.lineWidth = 2;
     const connections = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
     
