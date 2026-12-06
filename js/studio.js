@@ -232,4 +232,47 @@ function drawLandmarks(results) {
       const x = (1 - lm.x) * lmCanvas.width;
       const y = lm.y * lmCanvas.height;
       lmCtx.beginPath();
-      lmCtx.arc(x, y, 4, 0, Math.PI * 
+      lmCtx.arc(x, y, 4, 0, Math.PI * 2);
+      lmCtx.fill();
+    }
+    
+    lmCtx.strokeStyle = 'rgba(132, 184, 154, 0.5)';
+    lmCtx.lineWidth = 2;
+    const connections = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+    
+    for (const [i, j] of connections) {
+      lmCtx.beginPath();
+      lmCtx.moveTo((1 - landmarks[i].x) * lmCanvas.width, landmarks[i].y * lmCanvas.height);
+      lmCtx.lineTo((1 - landmarks[j].x) * lmCanvas.width, landmarks[j].y * lmCanvas.height);
+      lmCtx.stroke();
+    }
+  }
+}
+
+// Event Listeners
+btnStart.addEventListener('click', startSession);
+btnStartPanel.addEventListener('click', startSession);
+btnStop.addEventListener('click', stopSession);
+
+btnFlip.addEventListener('click', async () => {
+  if (!camera || !camera.isActive()) return;
+  try {
+    await camera.toggleCamera();
+    showToast('Camera switched');
+  } catch (err) {
+    showToast('Failed to switch camera');
+  }
+});
+
+btnFullscreen.addEventListener('click', () => {
+  if (!document.fullscreenElement) {
+    document.getElementById('stage').requestFullscreen().catch(() => showToast('Fullscreen not supported'));
+  } else {
+    document.exitFullscreen();
+  }
+});
+
+document.getElementById('btnRetry').addEventListener('click', () => {
+  errorPanel.hidden = true;
+  startSession();
+});
