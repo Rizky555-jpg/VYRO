@@ -118,18 +118,6 @@ async function startSession() {
     btnFlip.disabled = false;
     placeholder.hidden = true;
 
-    // Pastikan canvas punya ukuran sebelum AI jalan
-    if (lmCanvas.width === 0 || lmCanvas.height === 0) {
-      lmCanvas.width = video.videoWidth || 640;
-      lmCanvas.height = video.videoHeight || 480;
-    }
-    if (fxCanvas.width === 0 || fxCanvas.height === 0) {
-      const rect = fxCanvas.parentElement.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
-      fxCanvas.width = rect.width * dpr;
-      fxCanvas.height = rect.height * dpr;
-    }
-
     if (!gestureDetector) gestureDetector = new GestureDetector();
     if (!reactionEngine) {
       reactionEngine = new ReactionEngine(fxCanvas);
@@ -143,7 +131,7 @@ async function startSession() {
       handLandmarker = await HandLandmarker.createFromOptions(vision, {
         baseOptions: {
           modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
-          delegate: "GPU"
+          delegate: "CPU" // <--- PERUBAHAN PENTING: GPU ke CPU biar gak crash di HP
         },
         runningMode: "VIDEO",
         numHands: 1
@@ -154,12 +142,12 @@ async function startSession() {
     badgeTracking.innerHTML = '<span class="dot"></span>Tracking active';
     isRunning = true;
     
-    // Beri jeda sedikit sebelum render animation loop agar video siap
+    // Kasih waktu video 1 detik untuk stabil dulu sebelum AI nyedot resource
     setTimeout(() => {
       reactionEngine.running = true;
       reactionEngine.draw();
       predictLoop();
-    }, 300);
+    }, 500);
 
   } catch (err) {
     btnStart.disabled = false;
@@ -209,42 +197,47 @@ async function predictLoop() {
       lmCanvas.height = video.videoHeight;
     }
 
-    const results = handLandmarker.detectForVideo(video, performance.now());
-    drawLandmarks(results);
+    // Bungkus deteksi dalam try-catch biar kalau error, video ga mati
+    try {
+      const results = handLandmarker.detectForVideo(video, performance.now());
+      drawLandmarks(results);
 
-    if (results.landmarks && results.landmarks.length > 0) {
-      const hand = results.landmarks[0];
-      const gesture = gestureDetector.classify(hand);
-      
-      if (gesture.name !== '—' && enabledReactions[gesture.name]) {
-        if (lastDetectedGesture !== gesture.name) {
-          lastDetectedGesture = gesture.name;
-          gestureLabel.classList.add('is-active');
-          gestureName.textContent = gesture.name;
-          
-          const cx = (1 - hand[9].x) * fxCanvas.width / (window.devicePixelRatio||1);
-          const cy = hand[9].y * fxCanvas.height / (window.devicePixelRatio||1);
-          
-          reactionEngine.start(gesture.name, cx, cy);
+      if (results.landmarks && results.landmarks.length > 0) {
+        const hand = results.landmarks[0];
+        const gesture = gestureDetector.classify(hand);
+        
+        if (gesture.name !== '—' && enabledReactions[gesture.name]) {
+          if (lastDetectedGesture !== gesture.name) {
+            lastDetectedGesture = gesture.name;
+            gestureLabel.classList.add('is-active');
+            gestureName.textContent = gesture.name;
+            
+            const cx = (1 - hand[9].x) * fxCanvas.width / (window.devicePixelRatio||1);
+            const cy = hand[9].y * fxCanvas.height / (window.devicePixelRatio||1);
+            
+            reactionEngine.start(gesture.name, cx, cy);
+          }
+        } else {
+          if (lastDetectedGesture !== null) {
+            lastDetectedGesture = null;
+            gestureLabel.classList.remove('is-active');
+            gestureName.textContent = '—';
+            reactionEngine.activeReaction = null;
+            const stage = document.getElementById('stage');
+            if (stage) stage.classList.remove('is-dark');
+          }
         }
       } else {
         if (lastDetectedGesture !== null) {
           lastDetectedGesture = null;
           gestureLabel.classList.remove('is-active');
-          gestureName.textContent = '—';
           reactionEngine.activeReaction = null;
           const stage = document.getElementById('stage');
           if (stage) stage.classList.remove('is-dark');
         }
       }
-    } else {
-      if (lastDetectedGesture !== null) {
-        lastDetectedGesture = null;
-        gestureLabel.classList.remove('is-active');
-        reactionEngine.activeReaction = null;
-        const stage = document.getElementById('stage');
-        if (stage) stage.classList.remove('is-dark');
-      }
+    } catch (e) {
+      console.warn("Frame skip - AI crashed on this frame");
     }
   }
   requestAnimationFrame(predictLoop);
