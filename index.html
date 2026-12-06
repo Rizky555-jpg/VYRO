@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="VYRO turns simple hand gestures into expressive visual reactions. Real-time hand tracking in your browser. No downloads." />
+  <meta name="theme-color" content="#0a0a0b" />
+  <title>VYRO — Move Your Hands. Feel The Magic.</title>
+
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- NAVBAR -->
+  <header class="navbar">
+    <div class="container navbar__inner">
+      <a class="logo" href="index.html" aria-label="VYRO home">
+        <svg class="logo__mark" viewBox="0 0 64 64" aria-hidden="true">
+          <path d="M14 18 L26 46 L32 32 L38 46 L50 18"
+                fill="none" stroke="#7C5CFF" stroke-width="6"
+                stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="32" cy="32" r="2.5" fill="#5EEAD4"/>
+        </svg>
+        <span class="logo__text">VYRO</span>
+      </a>
+
+      <nav aria-label="Main">
+        <ul class="navbar__links">
+          <li><a href="#how">How It Works</a></li>
+          <li><a href="#reactions">Reactions</a></li>
+        </ul>
+      </nav>
+
+      <a href="studio.html" class="btn btn--primary btn--sm navbar__cta-desktop">
+        Open Studio
+      </a>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="container hero__grid">
+        <div>
+          <span class="eyebrow">Real-time gesture engine</span>
+          <h1 class="hero__title">
+            Your Hands.<br />
+            Unlimited <em>Reactions.</em>
+          </h1>
+          <p class="hero__desc">
+            Turn simple hand gestures into expressive visual experiences.
+            No downloads. No complicated setup. Just move.
+          </p>
+          <div class="hero__actions">
+            <a href="studio.html" class="btn btn--primary">
+              Try VYRO
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </a>
+            <a href="#reactions" class="btn btn--ghost">Explore Reactions</a>
+          </div>
+        </div>
+
+        <!-- Preview -->
+        <div class="preview" aria-hidden="true">
+          <div class="preview__grid"></div>
+
+          <div class="preview__hud">
+            <span class="preview__tag">
+              <span class="dot"></span> Live tracking
+            </span>
+            <span class="preview__tag">21 landmarks</span>
+          </div>
+
+          <div class="preview__hand">
+            <svg viewBox="0 0 200 240" fill="none">
+              <!-- stylised hand with landmark dots -->
+              <path d="M60 130 L60 60 Q60 44 74 44 Q88 44 88 60 L88 110
+                       M88 110 L88 44 Q88 28 102 28 Q116 28 116 44 L116 108
+                       M116 108 L116 54 Q116 38 130 38 Q144 38 144 54 L144 112
+                       M144 112 L144 76 Q144 60 156 60 Q168 60 168 76 L168 150
+                       Q168 200 128 210 L96 210 Q60 210 48 176 L32 132
+                       Q28 118 40 114 Q50 112 58 124 Z"
+                    stroke="#7C5CFF" stroke-width="3"
+                    stroke-linecap="round" stroke-linejoin="round"
+                    fill="rgba(124,92,255,0.08)"/>
+              <!-- landmarks -->
+              <g fill="#5EEAD4">
+                <circle cx="60" cy="60" r="3"/><circle cx="88" cy="44" r="3"/>
+                <circle cx="116" cy="28" r="3"/><circle cx="144" cy="38" r="3"/>
+                <circle cx="156" cy="60" r="3"/>
+                <circle cx="74" cy="110" r="2.5"/><circle cx="102" cy="108" r="2.5"/>
+                <circle cx="130" cy="112" r="2.5"/><circle cx="150" cy="150" r="2.5"/>
+                <circle cx="128" cy="190" r="2.5"/><circle cx="96" cy="200" r="2.5"/>
+              </g>
+            </svg>
+          </div>
+
+          <div class="preview__reaction">
+            <span>Open Palm detected</span>
+            <span>Confetti · 60%</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section id="how" class="section">
+      <div class="container">
+        <div class="section__head reveal">
+          <span class="eyebrow">Process</span>
+          <h2 class="section__title">Three steps. No setup required.</h2>
+          <p class="section__desc">
+            VYRO runs entirely in your browser. No install, no account,
+            no footage ever leaves your device.
+          </p>
+        </div>
+
+        <div class="steps reveal">
+          <article class="step">
+            <div class="step__num">01</div>
+            <svg class="step__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+              <circle cx="12" cy="13" r="4"/>
+            </svg>
+            <h3 class="step__title">Enable Camera</h3>
+            <p class="step__desc">
+              Grant permission once. Your browser streams video locally —
+              nothing is uploaded.
+            </p>
+          </article>
+
+          <article class="step">
+            <div class="step__num">02</div>
+            <svg class="step__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8"/>
+              <path d="M18 8a2 2 0 0 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-6-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>
+            </svg>
+            <h3 class="step__title">Show Your Gesture</h3>
+            <p class="step__desc">
+              Hold a recognizable hand pose in front of the camera.
+              Hand landmarks are tracked at real time.
+            </p>
+          </article>
+
+          <article class="step">
+            <div class="step__num">03</div>
+            <svg class="step__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m12 3-1.9 5.8-5.8 1.9 5.8 1.9L12 18.4l1.9-5.8 5.8-1.9-5.8-1.9z"/>
+              <path d="M5 3v4M3 5h4M19 17v4M17 19h4"/>
+            </svg>
+            <h3 class="step__title">Watch The Magic</h3>
+            <p class="step__desc">
+              A reaction fires instantly. Lower the gesture and it
+              fades out smoothly.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- REACTIONS -->
+    <section id="reactions" class="section">
+      <div class="container">
+        <div class="section__head reveal">
+          <span class="eyebrow">Reactions</span>
+          <h2 class="section__title">Eight gestures. Eight reactions.</h2>
+          <p class="section__desc">
+            Each gesture maps to a distinct visual effect. Toggle any
+            reaction on or off inside the Studio.
+          </p>
+        </div>
+
+        <div class="reactions-grid reveal">
+          <!-- 8 cards -->
+          <article class="reaction-card">
+            <svg class="reaction-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 0 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-6-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+            <div class="reaction-card__name">Open Palm</div>
+            <div class="reaction-card__effect">Confetti burst</div>
+          </article>
+
+          <article class="reaction-card">
+            <svg class="reaction-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v12M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>
+            <div class="reaction-card__name">Thumbs Up</div>
+            <div class="reaction-card__effect">Sparkle &amp; lift</div>
+          </article>
+
+          <article class="reaction-card">
+            <svg class="reaction-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 14V2M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/></svg>
+            <div class="reaction-card__name">Thumbs Down</div>
+            <div class="reaction-card__effect">Red shockwave</div>
+          </article>
+
+          <article class="reaction-card">
+            <svg class="reaction-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8"/></svg>
+            <div class="reaction-card__name">Victory</div>
+            <div class="reaction-card__effect">Rising balloons</div>
+          </article>
+
+          <article class="reaction-card">
+            <svg class="reaction-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0v3a6 6 0 0 1-12 0z"/><path d="M9 15v4a3 3 0 0 0 6 0v-4"/></svg>
+            <div class="reaction-card__name">Closed Fist</div>
+            <div class="reaction-card__effect">Energy burst</div>
+          </article>
+
+          <article class="reaction-card">
+            <svg class="reaction-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+            <div class="reaction-card__name">Heart</div>
+            <div class="reaction-card__effect">Floating hearts</div>
+          </article>
+
+          <article class="reaction-card">
+            <svg class="reaction-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12h.01M15 12h.01M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5"/><circle cx="12" cy="12" r="10"/></svg>
+            <div class="reaction-card__name">Pointing</div>
+            <div class="reaction-card__effect">Light beam</div>
+          </article>
+
+          <article class="reaction-card">
+            <svg class="reaction-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8a4 4 0 1 0 0 8"/></svg>
+            <div class="reaction-card__name">OK Sign</div>
+            <div class="reaction-card__effect">Circular glow</div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer__top">
+        <div>
+          <a class="logo" href="index.html">
+            <svg class="logo__mark" viewBox="0 0 64 64" aria-hidden="true">
+              <path d="M14 18 L26 46 L32 32 L38 46 L50 18"
+                    fill="none" stroke="#7C5CFF" stroke-width="6"
+                    stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="32" cy="32" r="2.5" fill="#5EEAD4"/>
+            </svg>
+            <span class="logo__text">VYRO</span>
+          </a>
+          <p class="footer__tagline">Move Your Hands. Feel The Magic.</p>
+        </div>
+
+        <div class="footer__col">
+          <h4>Product</h4>
+          <ul>
+            <li><a href="studio.html">Open Studio</a></li>
+            <li><a href="#how">How it Works</a></li>
+            <li><a href="#reactions">Reactions</a></li>
+          </ul>
+        </div>
+
+        <div class="footer__col">
+          <h4>Technology</h4>
+          <ul>
+            <li>MediaPipe Hand Landmarker</li>
+            <li>MediaStream API</li>
+            <li>Canvas 2D rendering</li>
+            <li>On-device only</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer__bottom">
+        <span>© 2025 VYRO. All processing is local.</span>
+        <span>Built with HTML · CSS · JavaScript</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/app.js" defer></script>
+</body>
+</html>
