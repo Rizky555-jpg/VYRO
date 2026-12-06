@@ -3,7 +3,7 @@
    Theme: Earthy Sage & Mint
    ============================================================ */
 
-body.studio-page { height: 100vh; height: 100dvh; overflow: hidden; background: var(--bg-0); }
+body.studio-page { height: 100vh; height: 100dvh; overflow: hidden; background: #000; }
 
 .studio-header { height: 60px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; border-bottom: 1px solid var(--line-soft); background: var(--bg-1); position: relative; z-index: 20; }
 .studio-header__actions { display: flex; gap: 8px; align-items: center; }
@@ -16,13 +16,18 @@ body.studio-page { height: 100vh; height: 100dvh; overflow: hidden; background: 
 .studio-main { display: grid; grid-template-columns: 1fr 340px; height: calc(100dvh - 60px); }
 .stage { position: relative; background: #000; overflow: hidden; display: flex; align-items: center; justify-content: center; }
 
-.stage__video, .stage__overlay { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: filter 0.5s ease; }
-.stage__video { transform: scaleX(-1); background: #000; }
-.stage__overlay { pointer-events: none; z-index: 5; }
+/* PERBAIKAN: Video di paling bawah (z-index 1) */
+.stage__video { 
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; 
+  transform: scaleX(-1); z-index: 1; background: #000;
+}
 
-/* Efek Layar Redup untuk Thumbs Down */
-.stage.is-dark .stage__video,
-.stage.is-dark .stage__overlay { filter: brightness(0.4) grayscale(0.5); }
+/* PERBAIKAN: Canvas di atas video (z-index 2 & 3) dan transparan */
+.stage__overlay { 
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; 
+  z-index: 2; pointer-events: none; 
+}
+#fxCanvas { z-index: 3; } /* Canvas efek di atas canvas landmark */
 
 .stage__scanlines { position: absolute; inset: 0; pointer-events: none; z-index: 4; background: repeating-linear-gradient(to bottom, transparent 0, transparent 3px, rgba(136, 184, 158, 0.025) 4px); mix-blend-mode: screen; }
 
@@ -35,26 +40,26 @@ body.studio-page { height: 100vh; height: 100dvh; overflow: hidden; background: 
 .hud__badge.is-warn { color: var(--danger); border-color: rgba(229, 115, 115, 0.35); }
 .hud__badge.is-warn .dot { background: var(--danger); }
 
-.hud__gesture { align-self: center; margin-bottom: 12px; padding: 14px 24px; background: rgba(15, 17, 16, 0.78); border: 1px solid var(--line); border-radius: 14px; text-align: center; min-width: 220px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: opacity 0.3s ease, transform 0.3s ease; opacity: 0; transform: translateY(8px); }
+.hud__gesture { align-self: center; margin-bottom: 12px; padding: 14px 24px; background: rgba(15, 17, 16, 0.78); border: 1px solid var(--line); border-radius: 14px; text-align: center; min-width: 220px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: opacity 0.3s ease, transform 0.3s ease; opacity: 0; transform: translateY(8px); z-index: 7; }
 .hud__gesture.is-active { opacity: 1; transform: none; border-color: var(--accent-sage); box-shadow: 0 0 40px -10px var(--accent-sage); }
 .hud__gesture-label { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.18em; color: var(--accent-mint); text-transform: uppercase; margin-bottom: 4px; }
 .hud__gesture-name { font-family: var(--font-display); font-size: 20px; font-weight: 600; color: var(--text-0); }
 
-.stage__placeholder { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; z-index: 3; background: radial-gradient(circle at 50% 40%, #161816 0%, #0f1110 70%); }
+.stage__placeholder { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; z-index: 10; background: radial-gradient(circle at 50% 40%, #161816 0%, #0f1110 70%); }
 .stage__placeholder[hidden] { display: none; }
 .stage__placeholder-icon { width: 56px; height: 56px; color: var(--accent-sage); margin-bottom: 24px; opacity: 0.85; }
 .stage__placeholder-title { font-family: var(--font-display); font-size: 22px; font-weight: 600; margin-bottom: 8px; }
 .stage__placeholder-desc { color: var(--text-1); font-size: 14px; max-width: 340px; margin-bottom: 24px; line-height: 1.55; }
 .stage__placeholder-hint { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-2); margin-top: 24px; }
 
-.stage__error { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; z-index: 8; background: rgba(15, 17, 16, 0.92); }
+.stage__error { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; z-index: 11; background: rgba(15, 17, 16, 0.92); }
 .stage__error[hidden] { display: none; }
 .error-card { max-width: 440px; padding: 32px; background: var(--bg-1); border: 1px solid var(--line); border-radius: var(--radius); text-align: center; }
 .error-card__icon { width: 44px; height: 44px; margin: 0 auto 16px; color: var(--danger); }
 .error-card__title { font-family: var(--font-display); font-size: 18px; font-weight: 600; margin-bottom: 8px; }
 .error-card__desc { color: var(--text-1); font-size: 14px; line-height: 1.55; margin-bottom: 20px; }
 
-.panel { background: var(--bg-1); border-left: 1px solid var(--line-soft); overflow-y: auto; display: flex; flex-direction: column; }
+.panel { background: var(--bg-1); border-left: 1px solid var(--line-soft); overflow-y: auto; display: flex; flex-direction: column; z-index: 20; position: relative; }
 .panel__section { padding: 20px; border-bottom: 1px solid var(--line-soft); }
 .panel__section:last-child { border-bottom: none; }
 .panel__title { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-2); margin-bottom: 14px; font-weight: 500; }
@@ -89,3 +94,6 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius
 
 .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; padding: 12px 20px; font-size: 13px; color: var(--text-0); z-index: 999; opacity: 0; pointer-events: none; transition: all 0.25s ease; box-shadow: 0 20px 60px -20px rgba(0, 0, 0, 0.9); }
 .toast.is-visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* Efek Layar Redup */
+.stage.is-dark .stage__video { filter: brightness(0.4) grayscale(0.5); }
