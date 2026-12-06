@@ -1,11 +1,12 @@
 export class ReactionEngine {
   constructor(canvas) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext('2d');
+    this.ctx = canvas.getContext('2d', { alpha: true }); 
     this.particles = [];
     this.activeReaction = null;
     this.intensity = 1.0;
     this.running = false;
+    this.frameId = null;
     this.time = 0;
     this.lightningTimer = 0;
     this.lightningStrike = false;
@@ -30,10 +31,10 @@ export class ReactionEngine {
   }
 
   start(reactionName, x, y) {
+    if (this.activeReaction === reactionName && this.running) return;
+
     this.activeReaction = reactionName;
-    this.running = true;
     this.particles = [];
-    this.lightningTimer = 0;
     
     const stage = document.getElementById('stage');
     if (stage) {
@@ -42,22 +43,36 @@ export class ReactionEngine {
     }
 
     this.spawnEffects(x || this.width / 2, y || this.height / 2);
+
+    if (!this.running) {
+      this.running = true;
+      this.loop();
+    }
+  }
+
+  stopAnimation() {
+    this.activeReaction = null;
+    this.particles = [];
+    if (this.frameId) {
+      cancelAnimationFrame(this.frameId);
+      this.frameId = null;
+    }
+    this.running = false;
+    this.ctx.clearRect(0, 0, this.width, this.height);
+    
+    const stage = document.getElementById('stage');
+    if (stage) stage.classList.remove('is-dark');
   }
 
   stop() {
-    this.running = false;
-    this.activeReaction = null;
-    this.particles = [];
-    this.ctx.clearRect(0, 0, this.width, this.height);
-    const stage = document.getElementById('stage');
-    if (stage) stage.classList.remove('is-dark');
+    this.stopAnimation();
   }
 
   spawnEffects(cx, cy) {
     if (!this.activeReaction) return;
     const count = Math.floor(30 * this.intensity);
 
-    if (this.activeReaction === 'Thumbs Up') { // Kembang Api
+    if (this.activeReaction === 'Thumbs Up') { 
       const colors = ['#ffd700', '#ff8c00', '#ff4500', '#a3e6c8', '#ffffff'];
       for (let i = 0; i < count; i++) {
         const angle = Math.random() * Math.PI * 2;
@@ -69,22 +84,30 @@ export class ReactionEngine {
         });
       }
     } 
-    else if (this.activeReaction === 'Thumbs Down') { // Hujan
-      for (let i = 0; i < count * 0.5; i++) {
+    else if (this.activeReaction === 'Thumbs Down') { 
+      // Hujan warna biru air (dibikin lebih sedikit dan cepat hilang)
+      const rainCount = Math.floor(15 * this.intensity); 
+      for (let i = 0; i < rainCount; i++) {
         this.particles.push({
-          x: Math.random() * this.width, y: -10, vx: (Math.random() - 0.5) * 2,
-          vy: Math.random() * 15 + 10, life: 1.0, decay: 0.01,
-          size: Math.random() * 15 + 5, color: 'rgba(163, 230, 200, 0.4)', type: 'rain'
+          x: Math.random() * this.width, 
+          y: -20, 
+          vx: (Math.random() - 0.5) * 2,
+          vy: Math.random() * 15 + 15, 
+          life: 1.0, 
+          decay: 0.03, 
+          size: Math.random() * 15 + 5, 
+          color: 'rgba(180, 220, 255, 0.4)', 
+          type: 'rain'
         });
       }
     }
-    else if (this.activeReaction === 'Heart') { // Hati
-      const count = Math.floor(10 * this.intensity);
-      for (let i = 0; i < count; i++) {
+    else if (this.activeReaction === 'Heart') { 
+      const countHeart = Math.floor(10 * this.intensity);
+      for (let i = 0; i < countHeart; i++) {
         this.particles.push({
           x: cx + (Math.random() - 0.5) * 200, y: cy + (Math.random() - 0.5) * 200,
           vx: (Math.random() - 0.5) * 2, vy: -Math.random() * 3 - 1,
-          life: 1.0, decay: 0.005, size: Math.random() * 20 + 20,
+          life: 1.0, decay: 0.01, size: Math.random() * 20 + 20,
           color: Math.random() > 0.5 ? '#ff4d4d' : '#ff80b3', type: 'heart',
           rot: (Math.random() - 0.5) * 0.5, rotSpeed: (Math.random() - 0.5) * 0.05
         });
@@ -92,18 +115,27 @@ export class ReactionEngine {
     }
   }
 
-  draw() {
+  loop() {
     if (!this.running) return;
-    this.time += 0.05;
 
-    if (this.activeReaction === 'I Love You' || this.activeReaction === 'Thumbs Down') {
-      this.ctx.clearRect(0, 0, this.width, this.height);
-    } else {
-      this.ctx.fillStyle = 'rgba(12, 13, 12, 0.2)';
-      this.ctx.fillRect(0, 0, this.width, this.height);
+    // === INI KUNCI PERBAIKANNYA (Sesuai saran lo) ===
+    this.ctx.setTransform(1, 0, 0, 1, 0, 0);
+    this.ctx.globalAlpha = 1;
+    this.ctx.globalCompositeOperation = 'source-over';
+    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height); 
+    // =================================================
+
+    if (!this.activeReaction) {
+      this.running = false;
+      return;
     }
 
-    // 1. ILY: Lampu Sorot Club
+    // Karena kita pakai setTransform(1,0,0,1,0,0) di atas, kita harus scale ulang DPR
+    const dpr = window.devicePixelRatio || 1;
+    this.ctx.scale(dpr, dpr);
+
+    this.time += 0.05;
+
     if (this.activeReaction === 'I Love You') {
       const rays = 6;
       const centerX = this.width / 2;
@@ -130,7 +162,6 @@ export class ReactionEngine {
       this.ctx.restore();
     }
 
-    // 2. Thumbs Down: Petir
     if (this.activeReaction === 'Thumbs Down') {
       this.lightningTimer -= 1;
       if (this.lightningTimer <= 0) {
@@ -139,6 +170,7 @@ export class ReactionEngine {
         setTimeout(() => { this.lightningStrike = false; }, 150);
       }
       if (this.lightningStrike) {
+        this.ctx.save();
         this.ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
         this.ctx.fillRect(0, 0, this.width, this.height);
         this.ctx.strokeStyle = '#fff';
@@ -153,10 +185,10 @@ export class ReactionEngine {
           this.ctx.lineTo(lx, ly);
         }
         this.ctx.stroke();
+        this.ctx.restore();
       }
     }
 
-    // Render Partikel
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
       p.x += p.vx; p.y += p.vy; p.life -= p.decay;
@@ -166,7 +198,8 @@ export class ReactionEngine {
 
       if (p.life <= 0) { this.particles.splice(i, 1); continue; }
 
-      this.ctx.save();
+      // Pakai save() sebelum ngubah globalAlpha
+      this.ctx.save(); 
       this.ctx.globalAlpha = Math.max(0, p.life);
       
       if (p.type === 'firework') {
@@ -181,17 +214,16 @@ export class ReactionEngine {
         this.ctx.textAlign = 'center'; this.ctx.textBaseline = 'middle';
         this.ctx.fillText('❤️', 0, 0);
       }
-      this.ctx.restore();
+      this.ctx.restore(); // restore() mutlak wajib
     }
 
-    // Spawn loop (Hujan & Kembang api)
     if (this.activeReaction && (this.activeReaction === 'Thumbs Down' || this.activeReaction === 'Thumbs Up')) {
-      if (this.particles.length < 150 * this.intensity) {
+      if (this.particles.length < 100 * this.intensity) {
         this.spawnEffects(this.width / 2, this.height / 2);
       }
     }
 
-    requestAnimationFrame(this.draw.bind(this));
+    this.frameId = requestAnimationFrame(this.loop.bind(this));
   }
 
   destroy() {
