@@ -21,7 +21,11 @@ export class ReactionEngine {
     const dpr = window.devicePixelRatio || 1;
     this.canvas.width = rect.width * dpr;
     this.canvas.height = rect.height * dpr;
+    
+    // Reset scale tiap kali resize biar ga dobel-dobel
+    this.ctx.setTransform(1, 0, 0, 1, 0, 0);
     this.ctx.scale(dpr, dpr);
+    
     this.width = rect.width;
     this.height = rect.height;
   }
@@ -50,20 +54,27 @@ export class ReactionEngine {
     }
   }
 
+  // Fungsi ini WAJIB dipanggil pas gesture hilang
   stopAnimation() {
     this.activeReaction = null;
     this.particles = [];
+    
     if (this.frameId) {
       cancelAnimationFrame(this.frameId);
       this.frameId = null;
     }
+    
     this.running = false;
-    this.ctx.clearRect(0, 0, this.width, this.height);
+    
+    // Bersihin canvas total biar kamera terang
+    this.ctx.setTransform(1, 0, 0, 1, 0, 0);
+    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     
     const stage = document.getElementById('stage');
     if (stage) stage.classList.remove('is-dark');
   }
 
+  // Fungsi total matiin (pas tombol Stop diklik)
   stop() {
     this.stopAnimation();
   }
@@ -73,6 +84,7 @@ export class ReactionEngine {
     const count = Math.floor(30 * this.intensity);
 
     if (this.activeReaction === 'Thumbs Up') { 
+      // Kembang Api
       const colors = ['#ffd700', '#ff8c00', '#ff4500', '#a3e6c8', '#ffffff'];
       for (let i = 0; i < count; i++) {
         const angle = Math.random() * Math.PI * 2;
@@ -85,7 +97,7 @@ export class ReactionEngine {
       }
     } 
     else if (this.activeReaction === 'Thumbs Down') { 
-      // Hujan warna biru air (dibikin lebih sedikit dan cepat hilang)
+      // Hujan (Biru Air)
       const rainCount = Math.floor(15 * this.intensity); 
       for (let i = 0; i < rainCount; i++) {
         this.particles.push({
@@ -102,6 +114,7 @@ export class ReactionEngine {
       }
     }
     else if (this.activeReaction === 'Heart') { 
+      // Hati Terbang
       const countHeart = Math.floor(10 * this.intensity);
       for (let i = 0; i < countHeart; i++) {
         this.particles.push({
@@ -118,24 +131,26 @@ export class ReactionEngine {
   loop() {
     if (!this.running) return;
 
-    // === INI KUNCI PERBAIKANNYA (Sesuai saran lo) ===
+    // === KUNCI PERBAIKAN ===
+    // Reset transform, alpha, dan composite operation tiap frame
     this.ctx.setTransform(1, 0, 0, 1, 0, 0);
     this.ctx.globalAlpha = 1;
     this.ctx.globalCompositeOperation = 'source-over';
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height); 
-    // =================================================
+    // =======================
 
     if (!this.activeReaction) {
       this.running = false;
       return;
     }
 
-    // Karena kita pakai setTransform(1,0,0,1,0,0) di atas, kita harus scale ulang DPR
+    // Scale ulang DPR setelah setTransform
     const dpr = window.devicePixelRatio || 1;
     this.ctx.scale(dpr, dpr);
 
     this.time += 0.05;
 
+    // 1. ILY: Lampu Sorot Club
     if (this.activeReaction === 'I Love You') {
       const rays = 6;
       const centerX = this.width / 2;
@@ -162,6 +177,7 @@ export class ReactionEngine {
       this.ctx.restore();
     }
 
+    // 2. Thumbs Down: Petir
     if (this.activeReaction === 'Thumbs Down') {
       this.lightningTimer -= 1;
       if (this.lightningTimer <= 0) {
@@ -189,6 +205,7 @@ export class ReactionEngine {
       }
     }
 
+    // 3. Render Partikel (Kembang Api, Hujan, Hati)
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
       p.x += p.vx; p.y += p.vy; p.life -= p.decay;
@@ -198,7 +215,6 @@ export class ReactionEngine {
 
       if (p.life <= 0) { this.particles.splice(i, 1); continue; }
 
-      // Pakai save() sebelum ngubah globalAlpha
       this.ctx.save(); 
       this.ctx.globalAlpha = Math.max(0, p.life);
       
@@ -214,9 +230,10 @@ export class ReactionEngine {
         this.ctx.textAlign = 'center'; this.ctx.textBaseline = 'middle';
         this.ctx.fillText('❤️', 0, 0);
       }
-      this.ctx.restore(); // restore() mutlak wajib
+      this.ctx.restore(); 
     }
 
+    // Spawn partikel berkelanjutan (Hujan & Kembang Api)
     if (this.activeReaction && (this.activeReaction === 'Thumbs Down' || this.activeReaction === 'Thumbs Up')) {
       if (this.particles.length < 100 * this.intensity) {
         this.spawnEffects(this.width / 2, this.height / 2);
@@ -230,4 +247,4 @@ export class ReactionEngine {
     window.removeEventListener('resize', this.resize);
     this.stop();
   }
-          }
+                          }
