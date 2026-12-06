@@ -39,8 +39,7 @@ let handLandmarker = null;
 let isRunning = false;
 let lastVideoTime = -1;
 let enabledReactions = {
-  'Open Palm': true, 'Thumbs Up': true, 'Thumbs Down': true, 'Victory': true,
-  'Closed Fist': true, 'Heart': true, 'Pointing': true, 'OK Sign': true
+  'Thumbs Up': true, 'Thumbs Down': true, 'Heart': true, 'I Love You': true
 };
 
 function showToast(msg) {
@@ -58,12 +57,13 @@ function showError(title, desc) {
 
 // Inisialisasi UI Reactions
 const reactionConfigs = [
-  { id: 'Open Palm', effect: 'Confetti' }, { id: 'Thumbs Up', effect: 'Sparkle' },
-  { id: 'Thumbs Down', effect: 'Shockwave' }, { id: 'Victory', effect: 'Balloons' },
-  { id: 'Closed Fist', effect: 'Burst' }, { id: 'Heart', effect: 'Hearts' },
-  { id: 'Pointing', effect: 'Beam' }, { id: 'OK Sign', effect: 'Glow' }
+  { id: 'Thumbs Up', effect: 'Fireworks' }, 
+  { id: 'Thumbs Down', effect: 'Rain & Thunder' },
+  { id: 'Heart', effect: 'Floating Hearts' }, 
+  { id: 'I Love You', effect: 'Club Lights' }
 ];
 
+reactionList.innerHTML = ''; // Bersihkan list lama
 reactionConfigs.forEach(cfg => {
   const label = document.createElement('label');
   label.className = 'reaction-toggle';
@@ -97,7 +97,7 @@ rngIntensity.addEventListener('input', (e) => {
 rngSens.addEventListener('input', (e) => {
   const val = parseInt(e.target.value);
   valSens.textContent = val === 1 ? 'Low' : val === 2 ? 'Balanced' : 'High';
-  if (gestureDetector) gestureDetector.sensitivity = val;
+  if (gestureDetector) gestureDetector.historySize = val === 1 ? 8 : val === 2 ? 5 : 3;
 });
 
 // Start Camera Flow
@@ -185,7 +185,6 @@ async function predictLoop() {
   if (video.currentTime !== lastVideoTime && video.readyState >= 2) {
     lastVideoTime = video.currentTime;
     
-    // Atur resolusi canvas gambar tangan
     if (lmCanvas.width !== video.videoWidth) {
       lmCanvas.width = video.videoWidth;
       lmCanvas.height = video.videoHeight;
@@ -202,7 +201,6 @@ async function predictLoop() {
         gestureLabel.classList.add('is-active');
         gestureName.textContent = gesture.name;
         
-        // Titik tengah tangan
         const cx = (1 - hand[9].x) * fxCanvas.width / (window.devicePixelRatio||1);
         const cy = hand[9].y * fxCanvas.height / (window.devicePixelRatio||1);
         
@@ -211,10 +209,14 @@ async function predictLoop() {
         gestureLabel.classList.remove('is-active');
         gestureName.textContent = '—';
         reactionEngine.activeReaction = null;
+        const stage = document.getElementById('stage');
+        if (stage) stage.classList.remove('is-dark');
       }
     } else {
       gestureLabel.classList.remove('is-active');
       reactionEngine.activeReaction = null;
+      const stage = document.getElementById('stage');
+      if (stage) stage.classList.remove('is-dark');
     }
   }
   requestAnimationFrame(predictLoop);
@@ -227,52 +229,7 @@ function drawLandmarks(results) {
   for (const landmarks of results.landmarks) {
     lmCtx.fillStyle = '#a3e6c8';
     for (const lm of landmarks) {
-      // Mirror X axis karena kamera di-mirror
       const x = (1 - lm.x) * lmCanvas.width;
       const y = lm.y * lmCanvas.height;
       lmCtx.beginPath();
-      lmCtx.arc(x, y, 4, 0, Math.PI * 2);
-      lmCtx.fill();
-    }
-    
-    // Gambar garis penghubung (opsional, simple version)
-    lmCtx.strokeStyle = 'rgba(132, 184, 154, 0.5)';
-    lmCtx.lineWidth = 2;
-    const connections = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
-    
-    for (const [i, j] of connections) {
-      lmCtx.beginPath();
-      lmCtx.moveTo((1 - landmarks[i].x) * lmCanvas.width, landmarks[i].y * lmCanvas.height);
-      lmCtx.lineTo((1 - landmarks[j].x) * lmCanvas.width, landmarks[j].y * lmCanvas.height);
-      lmCtx.stroke();
-    }
-  }
-}
-
-// Event Listeners
-btnStart.addEventListener('click', startSession);
-btnStartPanel.addEventListener('click', startSession);
-btnStop.addEventListener('click', stopSession);
-
-btnFlip.addEventListener('click', async () => {
-  if (!camera || !camera.isActive()) return;
-  try {
-    await camera.toggleCamera();
-    showToast('Camera switched');
-  } catch (err) {
-    showToast('Failed to switch camera');
-  }
-});
-
-document.getElementById('btnFullscreen').addEventListener('click', () => {
-  if (!document.fullscreenElement) {
-    document.getElementById('stage').requestFullscreen().catch(() => showToast('Fullscreen not supported'));
-  } else {
-    document.exitFullscreen();
-  }
-});
-
-document.getElementById('btnRetry').addEventListener('click', () => {
-  errorPanel.hidden = true;
-  startSession();
-});
+      lmCtx.arc(x, y, 4, 0, Math.PI * 
