@@ -38,7 +38,7 @@ let reactionEngine = null;
 let handLandmarker = null;
 let isRunning = false;
 let lastVideoTime = -1;
-let lastDetectedGesture = null; // PENTING: Biar efek ga di-spawn berulang-ulang
+let lastDetectedGesture = null;
 
 let enabledReactions = {
   'Thumbs Up': true, 'Thumbs Down': true, 'Heart': true, 'I Love You': true
@@ -118,6 +118,18 @@ async function startSession() {
     btnFlip.disabled = false;
     placeholder.hidden = true;
 
+    // Pastikan canvas punya ukuran sebelum AI jalan
+    if (lmCanvas.width === 0 || lmCanvas.height === 0) {
+      lmCanvas.width = video.videoWidth || 640;
+      lmCanvas.height = video.videoHeight || 480;
+    }
+    if (fxCanvas.width === 0 || fxCanvas.height === 0) {
+      const rect = fxCanvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      fxCanvas.width = rect.width * dpr;
+      fxCanvas.height = rect.height * dpr;
+    }
+
     if (!gestureDetector) gestureDetector = new GestureDetector();
     if (!reactionEngine) {
       reactionEngine = new ReactionEngine(fxCanvas);
@@ -141,9 +153,13 @@ async function startSession() {
     badgeTracking.classList.add('is-on');
     badgeTracking.innerHTML = '<span class="dot"></span>Tracking active';
     isRunning = true;
-    reactionEngine.running = true;
-    reactionEngine.draw();
-    predictLoop();
+    
+    // Beri jeda sedikit sebelum render animation loop agar video siap
+    setTimeout(() => {
+      reactionEngine.running = true;
+      reactionEngine.draw();
+      predictLoop();
+    }, 300);
 
   } catch (err) {
     btnStart.disabled = false;
@@ -188,7 +204,7 @@ async function predictLoop() {
   if (video.currentTime !== lastVideoTime && video.readyState >= 2) {
     lastVideoTime = video.currentTime;
     
-    if (lmCanvas.width !== video.videoWidth) {
+    if (lmCanvas.width !== video.videoWidth && video.videoWidth > 0) {
       lmCanvas.width = video.videoWidth;
       lmCanvas.height = video.videoHeight;
     }
@@ -200,10 +216,8 @@ async function predictLoop() {
       const hand = results.landmarks[0];
       const gesture = gestureDetector.classify(hand);
       
-      // LOGIKA PENTING: Cek apakah gestur berubah dari sebelumnya
       if (gesture.name !== '—' && enabledReactions[gesture.name]) {
         if (lastDetectedGesture !== gesture.name) {
-          // Kalau baru ganti gestur, jalankan efek baru
           lastDetectedGesture = gesture.name;
           gestureLabel.classList.add('is-active');
           gestureName.textContent = gesture.name;
@@ -214,7 +228,6 @@ async function predictLoop() {
           reactionEngine.start(gesture.name, cx, cy);
         }
       } else {
-        // Kalau ga ada gestur yang dikenali / dimatikan
         if (lastDetectedGesture !== null) {
           lastDetectedGesture = null;
           gestureLabel.classList.remove('is-active');
@@ -242,7 +255,7 @@ function drawLandmarks(results) {
   if (!results.landmarks) return;
 
   for (const landmarks of results.landmarks) {
-    lmCtx.fillStyle = '#b0e3cc'; // Hijau Mint
+    lmCtx.fillStyle = '#b0e3cc';
     for (const lm of landmarks) {
       const x = (1 - lm.x) * lmCanvas.width;
       const y = lm.y * lmCanvas.height;
@@ -251,7 +264,7 @@ function drawLandmarks(results) {
       lmCtx.fill();
     }
     
-    lmCtx.strokeStyle = 'rgba(136, 184, 158, 0.5)'; // Sage
+    lmCtx.strokeStyle = 'rgba(136, 184, 158, 0.5)';
     lmCtx.lineWidth = 2;
     const connections = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
     
